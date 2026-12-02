@@ -1,0 +1,172 @@
+{
+  "title": "Mallow / pocket proof 02",
+  "masterPage": 1,
+  "tiles": [
+    {
+      "id": "A1",
+      "page": 1,
+      "rotate": 0,
+      "crop": [
+        0,
+        0,
+        164,
+        216
+      ],
+      "at": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "A2",
+      "page": 2,
+      "rotate": 90,
+      "crop": [
+        0,
+        0,
+        164,
+        216
+      ],
+      "at": [
+        148,
+        0
+      ]
+    }
+  ],
+  "calibration": {
+    "master": {
+      "page": 1,
+      "a": [
+        16,
+        191
+      ],
+      "b": [
+        88,
+        191
+      ],
+      "lengthMm": 25.4,
+      "label": "One-inch scale / end ticks"
+    },
+    "tiles": {
+      "tileId": "A1",
+      "a": [
+        16,
+        191
+      ],
+      "b": [
+        88,
+        191
+      ],
+      "lengthMm": 25.4,
+      "label": "One-inch scale / end ticks"
+    }
+  },
+  "probes": [
+    {
+      "id": "fold-join",
+      "label": "Fold line / page join",
+      "kind": "seam",
+      "rect": [
+        140,
+        74,
+        172,
+        89
+      ],
+      "required": [
+        {
+          "tileId": "A1",
+          "rect": [
+            140,
+            74,
+            156,
+            89
+          ]
+        },
+        {
+          "tileId": "A2",
+          "rect": [
+            156,
+            74,
+            172,
+            89
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rim-notch",
+      "label": "Right rim / registration notch",
+      "kind": "perimeter",
+      "rect": [
+        276,
+        49,
+        303,
+        72
+      ],
+      "required": [
+        {
+          "tileId": "A2",
+          "rect": [
+            276,
+            49,
+            303,
+            72
+          ]
+        }
+      ]
+    },
+    {
+      "id": "overlap-dart",
+      "label": "Overlap / missing dart",
+      "kind": "seam",
+      "rect": [
+        150,
+        125,
+        163,
+        139
+      ],
+      "required": [
+        {
+          "tileId": "A1",
+          "rect": [
+            150,
+            125,
+            163,
+            139
+          ]
+        },
+        {
+          "tileId": "A2",
+          "rect": [
+            150,
+            125,
+            163,
+            139
+          ]
+        }
+      ]
+    },
+    {
+      "id": "left-notch",
+      "label": "Left rim / match notch",
+      "kind": "perimeter",
+      "rect": [
+        15,
+        85,
+        40,
+        105
+      ],
+      "required": [
+        {
+          "tileId": "A1",
+          "rect": [
+            15,
+            85,
+            40,
+            105
+          ]
+        }
+      ]
+    }
+  ]
+}

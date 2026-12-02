@@ -1,0 +1,3 @@
+import {stat,readFile} from 'node:fs/promises';import path from 'node:path';
+async function json(p){if((await stat(p)).size>25*1024*1024)throw Error('Input above 25 MiB');return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await readFile(p)))}
+export async function loadCase(p){const c=await json(p);if(!c||Array.isArray(c)||typeof c!=='object')throw Error('Invalid case');for(const k of ['master','tiles','probes','reviews'])if(Object.hasOwn(c,k+'File')){if(typeof c[k+'File']!=='string'||Object.hasOwn(c,k))throw Error('Use one input for '+k);c[k]=await json(path.resolve(path.dirname(path.resolve(p)),c[k+'File']));delete c[k+'File']}return c}

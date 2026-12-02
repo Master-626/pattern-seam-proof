@@ -1,0 +1,25 @@
+{
+  "title": "Pattern Seam Proof",
+  "port": 8806,
+  "publicFiles": [
+    "index.html",
+    "src/app.mjs",
+    "src/engine.mjs",
+    "src/style.css",
+    "examples/case.json",
+    "register.html",
+    "src/register.mjs",
+    "src/register.css",
+    "examples/registration.json"
+  ],
+  "fileFields": {
+    "master": "json",
+    "tiles": "json",
+    "probes": "json",
+    "reviews": "json"
+  },
+  "clearStatuses": [
+    "signed"
+  ],
+  "use": "Use the PDF preparation adapter to create a bounded raster witness from owned PDFs and your explicit tile registration; no PDF is rewritten."
+}
