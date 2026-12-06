@@ -1,37 +1,53 @@
 # Pattern Seam Proof · 分幅纸样核稿台
 
-[![分幅核稿台实景封面](docs/media/cover.png)](https://master-626.github.io/pattern-seam-proof/)
-[English](README.md) · [观看实际操作](https://master-626.github.io/pattern-seam-proof/) · [下载离线包](https://github.com/Master-626/pattern-seam-proof/releases/tag/v1.0.0) · [公开测试](https://github.com/Master-626/pattern-seam-proof/actions/workflows/verify.yml)
+[English / 完整说明](README.md) · [操作演示](https://master-626.github.io/pattern-seam-proof/) · [离线版](https://github.com/Master-626/pattern-seam-proof/releases/tag/v1.0.0) · [自动检查](https://github.com/Master-626/pattern-seam-proof/actions/workflows/verify.yml)
 
-处理家用分幅 PDF 时，叠起来的图案看似完整，不等于每张纸都保留了应有的标记。核稿台让纸样编辑指定接边与外围的检查窗口，对照已确认的大版和各分幅页的真实渲染结果，再逐项签核。它不负责拼版、修改纸样、驱动打印机，也不判断衣服是否合身。
+离线核对分幅缝纫纸样 PDF 与已确认的大版：为接边、缺口和定位标记指定检查窗口，比较合并图像及每张纸应保留的内容，再记录具名签核或复查意见。合并图完整，并不代表每张纸都没有缺墨。工具不负责拼版、修补 PDF、自动配准或判断服装合身度。
 
-### 用原创 Mallow 口袋样稿走一遍
+## 快速开始
 
-解压发行包，安装 Node 22 或更高版本后运行 **`node cli.mjs serve`**，打开终端打印的本机地址。无需安装 npm 依赖。端口被占用时使用 `--port 0`。
+解压离线版或使用完整源码，安装 **Node.js 22 或更高版本**后运行：
 
-1. 点 **rim-notch** 看外围缺口。右页有覆盖，但超出一像素容差的缺墨仍有 **98 像素**。
-2. 点 **overlap-dart**。合并两页，44 个预期墨点全在；切换到 **A1**，这 44 个点全部缺失。另一页的完整图形会遮住这个问题，不能替 A1 过关。留下具名备注并标记复查。
-3. 切到 **fold-join**：接边两侧各有 32 个预期墨点，两个指定分区都一致，但初始状态仍是待签。核对后才署名签该检查窗口。**left-notch** 是另一个独立的正常对照。
-4. 导出证据或可打印交接稿；要继续改作业应保存会话或原始案例，不把证据报告当作输入。
+```sh
+node cli.mjs serve --port 0
+```
 
-[合并对照](docs/media/trace-before.png) · [单页贡献对照](docs/media/trace-after.png) · [键盘焦点](docs/media/focus.png) · [320px 窄屏](docs/media/narrow.png)。可以只用键盘选检查窗口和图层。减少动态时保留同样的静态图、数值和文字，不靠动画识别结果。
+打开终端打印的本机网址，端口会自动选择。无需构建或安装 npm 运行依赖。导入的案例在浏览器中读取，不上传到外部服务；Python 仅用于从新 PDF 制备证据。
 
-### 核自己的 PDF
+样例中，`overlap-dart` 合并图包含全部 **44 个**预期墨点，**A1** 却全部缺失；`rim-notch` 有超出容差的 **98 个**缺墨点。`fold-join` 两侧各 **32 个**预期墨点均匹配，但仍须核对后具名签核。方向键及 Home / End 可选择窗口，减少动态时保留静态图和数值。
 
-在 **Registration mat** 读入配准方案或从空白开始。逐页填 PDF 页码、额外顺时针旋转、旋转后的裁切矩形、在大版上的落点。为要检查的位置指定矩形及每一张相关纸的责任区域；录入已知尺标和实见端点，再下载配准 JSON。未给出的坐标不会自动补齐。
+## 核对自己的 PDF
 
-阅读已准备好的作业和签核不需要 Python。首次从 PDF 准备证据时，使用 Python 3.12 和固定版本的可选读取器：
+在 **Source packet → Open registration editor** 填写页码、额外顺时针旋转、旋转后的裁切矩形、大版落点、检查窗口及各纸张责任区域，记录已知尺标和端点，下载配准 JSON。编辑器不打开 PDF，也不自动推断坐标。
+
+使用 Python 3.12 和固定版本读取器，将示例路径替换为自己的文件，输出使用新名称：
 
 ```sh
 python -m pip install --only-binary=:all: -r tools/pdf-requirements.txt
 python tools/prepare_pdf.py --inspect examples/tiles.pdf
 python tools/prepare_pdf.py examples/master.pdf examples/tiles.pdf examples/registration.json prepared.json
-node cli.mjs audit prepared.json --out report.json
+```
+
+从 **Source packet** 导入生成的案例。制备过程不修改原 PDF；案例含局部设计证据，应妥善保管。坐标约定、离线安装和限制见 [PDF 操作说明](docs/pdf-control.md)。
+
+## 保存与交接
+
+离开前用 **Handoff → Save session** 保存会话，之后用 **Open session** 恢复；刷新页面不会自动保留工作。**CLI case JSON** 也可继续审查，证据报告和 CSV 则是只读交接文件，不能当作案例导入。
+
+```sh
+node cli.mjs audit prepared.json --out evidence.json
+node cli.mjs audit prepared.json --format csv --out open-probes.csv --fail-on-findings
 node tools/proof-packet.mjs prepared.json shift-copy.html
 ```
 
-与目标系统相同的平台可预先用 `pip download --only-binary=:all: -r tools/pdf-requirements.txt -d wheels` 备齐 wheel，再在离线机用 `pip install --no-index --find-links wheels -r tools/pdf-requirements.txt` 安装。打开新生成的作业即可核对，不接触外部服务。作业内含局部图案证据，应按未公开的设计稿保管。
+新增的 `--format csv` 与浏览器 **Open probes CSV** 使用相同格式，按原顺序导出所有未签核窗口，保留逐纸张指标和指纹，支持中文、引号与换行，并保护以公式符号开头的文本。全部签核时只输出表头；默认格式仍为 JSON。
 
-**失败处理：** 缺校准、缺页、区域无覆盖或证据不足不能算“空白通过”。先导出旧会话，再修正配准，重新生成到新文件名；原签核仅属于原证据。命令不会覆盖现有目标。加 `--fail-on-findings` 时，只有全部窗口具名签核才返回 0；未结项返回 3，输入、参数或读写错误返回 2。数字尺标通过不代表实际打印尺寸正确。
+不加 `--fail-on-findings` 时，退出码 `0` 仅表示运行成功；加上后，全部已签核返回 `0`，仍有未结项返回 `3`，参数、输入或读写错误返回 `2`。返回 `3` 前仍会写出报告。上述命令均拒绝覆盖现有目标。
 
-[架构与容差](docs/architecture.md) · [需求及同类工具定位](docs/research.md) · [PDF 原生样例核验](docs/pdf-control.md)。代码与原创口袋样稿采用 [MIT](LICENSE)；AI 辅助开发，未再分发第三方纸样。
+缺页、缺覆盖、空白责任区域或无有效尺标不能视为通过；缺失图层显示为未覆盖。证据或配准变更会使旧签核过期，需重新核对。检查仅覆盖指定窗口，采用标称 72 dpi 和单个正交像素容差，不能替代实物打印核验。
+
+## 开发与许可
+
+运行 `npm test`、Python unittest、Playwright 及打包检查的方法见 [英文说明](README.md#development-and-verification)。CI 保留 Ubuntu / Windows、浏览器及原生 PDF 检查。移除 `docs/media/*` 的源码快照无法通过完整打包检查，应使用完整仓库验证。
+
+[架构与限制](docs/architecture.md) · [需求与定位](docs/research.md)。代码与原创样稿采用 [MIT](LICENSE)；AI 辅助开发，未捆绑第三方纸样。

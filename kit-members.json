@@ -9,6 +9,7 @@
     "index.html",
     "src/app.mjs",
     "src/engine.mjs",
+    "src/report.mjs",
     "src/style.css",
     "examples/case.json",
     "docs/architecture.md",
