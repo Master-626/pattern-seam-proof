@@ -59,6 +59,19 @@ async function localServer(){
     await click('#tab-packet');accept=false;await up('#session-file','intake.json',JSON.stringify(session));assert.notEqual((JSON.parse(await dl('#export-report'))).sourceId,packet.sourceId);accept=true;
     await up('#session-file','intake.json',JSON.stringify(session));await msg('Session restored');await click('#tab-packet');assert.deepEqual(JSON.parse(await dl('#export-report')),packet);
     console.log('ok - keyboard index focus, tile subrect origin, valid sign/flag with residue, raw/CSV/session exports; invalid file rollback, stale sign re-review and unsaved-cancel recovery');
+    // Inherited object names are valid tile IDs; an absent mask remains uncovered.
+    const absent=structuredClone(raw);absent.tiles.pages.find(t=>t.id==='A1').id='toString';
+    if(absent.tiles.calibration?.tileId==='A1')absent.tiles.calibration.tileId='toString';
+    for(const q of absent.probes){for(const r of q.required)if(r.tileId==='A1')r.tileId='toString';delete q.tileMasks.A1;}
+    await click('#tab-intake');await up('#case-file','absent-mask.json',JSON.stringify(absent));await msg('Prepared case opened');
+    await probe('overlap-dart');await pick('#tile-layer','toString');assert.equal(await l('#finding').innerText(),'Insufficient');
+    const missingWindow=absent.probes.find(q=>q.id==='overlap-dart').required.find(r=>r.tileId==='toString').rect;
+    const missingPixels=(missingWindow[2]-missingWindow[0])*(missingWindow[3]-missingWindow[1]);
+    await click('#layer-proof');assert.equal(await inkCount('?'),missingPixels);assert.equal(await inkCount('1'),0);
+    await click('#layer-overlay');assert.equal(await inkCount('?'),missingPixels);assert.deepEqual(errors,[]);
+    await pick('#tile-layer','A2');await click('#layer-proof');assert.equal(await inkCount('1'),44);await click('#layer-overlay');
+    console.log('ok - absent mask with inherited tile ID renders uncovered in proof and overlay; other tile remains inspectable');
+    await click('#tab-intake');await click('#demo');await msg('Sample pocket proof loaded');
     await click('#tab-intake');const insufficient=structuredClone(raw);insufficient.master.calibration=null;await up('#case-file','no-scale.json',JSON.stringify(insufficient));await msg('Prepared case opened');
     assert.equal(await l('#finding').innerText(),'Insufficient');assert(await l('#decision option[value=sign]').evaluate(o=>o.disabled));await pick('#filter','matches');assert.equal(await l('#probe-list button').count(),0);assert(await l('#lens-content').isHidden());
     await pick('#filter','');await click('#tab-intake');await click('#demo');await msg('Sample pocket proof loaded');await probe('overlap-dart');await pick('#tile-layer','A1');
