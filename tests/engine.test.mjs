@@ -67,6 +67,31 @@ test('explicit rotations, crop frames, offset media box and half-open placement;
   d.probes[0].tileMasks.R=[...unknown];assert.equal(r(d).finding,'insufficient');
   d=clone(c);d.tiles.pages[1].intrinsicRotation=90;d.tiles.pages[1].rotate=0;assert.equal(r(d).finding,'matches');
 });
+// PDFium's actual float32 bounds for MediaBox [100.1, 100.1, 412.1, 316.1].
+const decimalBox=[100.0999984741211,100.0999984741211,412.1000061035156,316.1000061035156];
+test('decimal PDF origins retain the renderer dimensions through intrinsic and additional rotations',()=>{
+  for(const intrinsic of [0,90,180,270])for(const extra of [0,90,180,270]){
+    const c=sample(),masterSize=intrinsic%180?[216,312]:[312,216];
+    Object.assign(c.master,{bbox:[...decimalBox],rotation:intrinsic,width:masterSize[0],height:masterSize[1]});
+    const size=(intrinsic+extra)%180?[216,312]:[312,216];
+    Object.assign(c.tiles.pages[0],{bbox:[...decimalBox],intrinsicRotation:intrinsic,rotate:extra,crop:[0,0,...size],width:size[0],height:size[1]});
+    assert.equal(r(c).finding,'matches');assert.equal(r(c).status,'unsigned');
+  }
+});
+test('decimal origin rounding does not grant an extra row or column of tile coverage',()=>{
+  for(const [width,height] of [[313,216],[312,217]]){
+    const c=sample();Object.assign(c.tiles.pages[0],{bbox:[...decimalBox],crop:[0,0,width,height],width,height});
+    assert.throws(()=>analyze(c),/Crop outside rotated visible PDF page/);
+  }
+});
+test('genuinely fractional PDF extents still round up and reject undersized master rasters',()=>{
+  // Widths 312.125 and 312.0000305175781 survive PDFium's float32 arithmetic.
+  for(const right of [412.2250061035156,412.10003662109375]){
+    const c=sample();Object.assign(c.master,{bbox:[decimalBox[0],0,right,216],width:313,height:216});
+    assert.equal(r(c).finding,'matches');
+    c.master.width=312;assert.throws(()=>analyze(c),/Master raster dimensions disagree/);
+  }
+});
 test('only a named source-bound matching probe is signable; flagged problems and stale or duplicate decisions stay open',()=>{
   const c=sample(),stale=review(c);c.probes[0].tileMasks.L=[...white];
   c.reviews=[stale];assert.equal(r(c).status,'stale');c.reviews=[review(c)];assert.equal(r(c).status,'blocked');

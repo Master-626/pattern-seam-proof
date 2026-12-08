@@ -68,7 +68,10 @@ const arr=(a,max)=>Array.isArray(a)&&a.length<=max;
 const own=(x,k)=>Object.hasOwn(x,k);
 function frame(b,rotation){
   if(!Array.isArray(b)||b.length!==4||!b.every(n=>Number.isFinite(n)&&Math.abs(n)<=200000)||b[2]<=b[0]||b[3]<=b[1]||!turn(rotation))bad('Malformed PDF visible box or intrinsic rotation');
-  const v=[Math.ceil(b[2]-b[0]-1e-9),Math.ceil(b[3]-b[1]-1e-9)];if(!v.every(pos)||v[0]*v[1]>MAX_PIX)bad('PDF page exceeds the 12M pixel bound');
+  // PDFium reports float32 bounds and subtracts them in float32 for page size.
+  // Match that arithmetic before the renderer's ceil; a double-precision
+  // subtraction can invent an extra pixel when the PDF has a decimal origin.
+  const v=[Math.ceil(Math.fround(b[2]-b[0])),Math.ceil(Math.fround(b[3]-b[1]))];if(!v.every(pos)||v[0]*v[1]>MAX_PIX)bad('PDF page exceeds the 12M pixel bound');
   return rotation%180?[v[1],v[0]]:v;
 }
 function mask(m,ww,hh,tile=false){const pattern=tile?/^[.01]+$/:/^[01]+$/;

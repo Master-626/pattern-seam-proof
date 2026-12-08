@@ -82,6 +82,32 @@ class NativePDF(unittest.TestCase):
             intrinsic=prepare(master,f,self.reg)
             self.assertEqual(intrinsic["tiles"]["pages"][1]["intrinsicRotation"],90)
             self.assertEqual([p["tileMasks"] for p in intrinsic["probes"]],[p["tileMasks"] for p in c["probes"]])
+    def test_decimal_pdf_origins_keep_rendered_frames_through_audit(self):
+        # Native float32 bbox coordinates can differ by slightly more than an
+        # integer even though PDFium's float32 page width is that exact integer.
+        # Keep a genuinely fractional width as a control: it must still ceil up.
+        for fraction in (0,0.125):
+            for intrinsic in (False,True):
+                with self.subTest(fraction=fraction,intrinsic=intrinsic),TemporaryDirectory() as d:
+                    d=Path(d);mp=d/"master.pdf";tp=d/"tiles.pdf"
+                    for source,dest in ((master,mp),(tiles,tp)):
+                        with pdf.PdfDocument(source) as doc:
+                            for i in range(len(doc)):
+                                page=doc[i];w,h=page.get_size()
+                                page.set_mediabox(0.1,0.1,w+0.1+(fraction if source==master else 0),h+0.1)
+                                if source==tiles and i==1 and intrinsic:page.set_rotation(90)
+                                page.close()
+                            doc.save(dest)
+                    reg=copy.deepcopy(self.reg)
+                    if intrinsic:reg["tiles"][1]["rotate"]=0
+                    c=prepare(mp,tp,reg)
+                    self.assertEqual((c["master"]["width"],c["master"]["height"]),(313 if fraction else 312,216))
+                    expected={"fold-join":"unsigned","rim-notch":"open","overlap-dart":"open","left-notch":"unsigned"}
+                    self.assertEqual({k:r["status"] for k,r in audit(c).items()},expected)
+                    # An actual extra raster column is not swallowed by the fix.
+                    c["master"]["width"]-=1
+                    with self.assertRaisesRegex(AssertionError,"Master raster dimensions disagree"):
+                        audit(c)
     def test_bad_registration_and_overwrite_recovery(self):
         cli=[sys.executable,"tools/prepare_pdf.py",master,tiles]
         with TemporaryDirectory() as d:
